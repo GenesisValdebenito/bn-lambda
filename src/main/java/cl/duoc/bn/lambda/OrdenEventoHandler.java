@@ -12,15 +12,18 @@ public class OrdenEventoHandler implements RequestHandler<SQSEvent, Void> {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Override
-    public Void handleRequest(SQSEvent event, Context context) {
-        for (SQSEvent.SQSMessage message : event.getRecords()) {
-            JsonNode body = readBody(message);
+    public Void handleRequest(SQSEvent evento, Context context) {
+        context.getLogger().log(
+                "Lambda Bodega Nube Ordenes iniciada\n");
+
+        for (SQSEvent.SQSMessage mensaje : evento.getRecords()) {
+            JsonNode body = readBody(mensaje);
             JsonNode orderId = body.path("ordenId");
 
             if (!"ORDEN_CREADA".equals(body.path("evento").asText())
                     || !orderId.isIntegralNumber() || !orderId.canConvertToLong()
                     || orderId.longValue() <= 0) {
-                throw new IllegalArgumentException("Evento de orden inválido: " + message.getMessageId());
+                throw new IllegalArgumentException("Evento de orden inválido: " + mensaje.getMessageId());
             }
 
             context.getLogger().log("ORDEN_CREADA procesada ordenId=" + orderId.longValue() + "\n");
@@ -28,11 +31,11 @@ public class OrdenEventoHandler implements RequestHandler<SQSEvent, Void> {
         return null;
     }
 
-    private JsonNode readBody(SQSEvent.SQSMessage message) {
+    private JsonNode readBody(SQSEvent.SQSMessage mensaje) {
         try {
-            return mapper.readTree(message.getBody());
+            return mapper.readTree(mensaje.getBody());
         } catch (JsonProcessingException e) {
-            throw new IllegalArgumentException("Mensaje SQS inválido: " + message.getMessageId(), e);
+            throw new IllegalArgumentException("Mensaje SQS inválido: " + mensaje.getMessageId(), e);
         }
     }
 }
